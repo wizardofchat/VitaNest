@@ -7,6 +7,7 @@ package com.vitanest.app.data.remote
 // OkHttp defaults: 5 idle connections, 5 min keepalive — correct for VitaNest.
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.vitanest.app.BuildConfig
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -31,8 +32,21 @@ object RetrofitClient {
     }
 
     private val okHttpClient = OkHttpClient.Builder()
+        // Auth: X-API-Key on every call (backlog #31). Added before the logger so
+        // the logger sees the header and can redact it.
+        .addInterceptor { chain ->
+            val key = BuildConfig.VITACLAW_API_KEY
+            val request = if (key.isNotEmpty()) {
+                chain.request().newBuilder().header("X-API-Key", key).build()
+            } else {
+                chain.request()
+            }
+            chain.proceed(request)
+        }
         .addInterceptor(HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
+            // BODY level also logs headers: never let the key reach Logcat.
+            redactHeader("X-API-Key")
         })
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)

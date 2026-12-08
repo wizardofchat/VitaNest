@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,12 @@ plugins {
     kotlin("plugin.serialization") version "2.0.0"
     kotlin("kapt") version "2.0.0"
 }
+
+val vitaclawProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val vitaclawApiKey: String = vitaclawProps.getProperty("vitaclaw.api.key", "")
 
 android {
     namespace = "com.vitanest.app"
@@ -18,6 +26,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "VITACLAW_API_KEY", "\"$vitaclawApiKey\"")
     }
 
     buildTypes {
@@ -41,6 +50,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
