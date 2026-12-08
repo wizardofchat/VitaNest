@@ -44,8 +44,8 @@ object RetrofitClient {
             chain.proceed(request)
         }
         .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
-            // BODY level also logs headers: never let the key reach Logcat.
+            level = HttpLoggingInterceptor.Level.HEADERS
+            // HEADERS level logs headers: never let the key reach Logcat.
             redactHeader("X-API-Key")
         })
         .connectTimeout(30, TimeUnit.SECONDS)

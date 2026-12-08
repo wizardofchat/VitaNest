@@ -930,6 +930,8 @@ private fun ReportsTabContent(
             }
         }
 
+        MoneyReportCard(repository)
+
         REPORT_DEFINITIONS.forEach { def ->
             ReportCard(
                 definition   = def,

@@ -267,7 +267,7 @@ open class VitaClawRepository {
         return try {
             val r = apiService.downloadOfflineJobFile(jobId)
             if (r.isSuccessful) {
-                val bytes = r.body()?.bytes()
+                val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { r.body()?.bytes() }
                 if (bytes != null) {
                     val contentType = r.headers()["Content-Type"] ?: "application/octet-stream"
                     Result.success(DownloadedReportFile(bytes, contentType))
@@ -277,6 +277,36 @@ open class VitaClawRepository {
                 Result.failure(Exception("Report file not found — job may have no file or it was removed"))
             } else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
         } catch (e: Exception) { Result.failure(e) }
+    }
+
+    // ── Money report ──────────────────────────────────────────
+
+    open suspend fun getMoneyReportMonths(): Result<List<String>> {
+        return try {
+            val r = apiService.getMoneyReportMonths()
+            val body = r.body()
+            if (r.isSuccessful && body != null) Result.success(body.months)
+            else Result.failure(Exception(moneyReportError(r.code())))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    open suspend fun downloadMoneyReport(month: String): Result<ByteArray> {
+        return try {
+            val r = apiService.downloadMoneyReport(month)
+            if (r.isSuccessful) {
+                val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    r.body()?.bytes()
+                }
+                if (bytes != null && bytes.isNotEmpty()) Result.success(bytes)
+                else Result.failure(Exception("Empty report file"))
+            } else Result.failure(Exception(moneyReportError(r.code())))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    private fun moneyReportError(code: Int): String = when (code) {
+        401 -> "API key rejected"
+        404 -> "No report for that month"
+        else -> "HTTP $code"
     }
 
     // ── Intents ───────────────────────────────────────────────

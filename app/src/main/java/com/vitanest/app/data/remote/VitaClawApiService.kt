@@ -1255,6 +1255,16 @@ interface VitaClawApiService {
         @Path("job_id") jobId: String
     ): Response<ResponseBody>
 
+    // Money report (#151). Server requires X-API-Key on both.
+    @GET("reports/money")
+    suspend fun getMoneyReportMonths(): Response<MoneyReportMonthsResponse>
+
+    @Streaming
+    @GET("reports/money/{month}")
+    suspend fun downloadMoneyReport(
+        @Path("month") month: String
+    ): Response<ResponseBody>
+
     @GET("intents")
     suspend fun getIntents(): Response<IntentsResponse>
 
@@ -1676,4 +1686,10 @@ data class TravelSynthesisJobResponse(
     @SerialName("completed_at") val completedAt: String? = null,
     val status: String, // "pending" | "done" | "error"
     @SerialName("file_path") val filePath: String? = null
+)
+
+// ── Money report ──────────────────────────────────────────────
+@kotlinx.serialization.Serializable
+data class MoneyReportMonthsResponse(
+    val months: List<String> = emptyList()
 )
