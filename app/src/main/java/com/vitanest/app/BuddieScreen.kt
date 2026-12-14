@@ -631,6 +631,38 @@ private fun ChatTabContent(
 
         // ── Chat area (weighted — fills remaining space, pushing
         //    tiles + input bar down to sit just above the bottom nav) ──
+        // ── Copy or share the whole chat ──────────────────
+        val turns = state.bubbles.filter { (it.role == "user" || it.role == "buddy") && !it.isLoading }
+        if (turns.isNotEmpty()) {
+            val clipboard = LocalClipboardManager.current
+            var chatCopied by remember { mutableStateOf(false) }
+            LaunchedEffect(turns.size) { chatCopied = false }
+            fun transcript() = turns.joinToString("\n\n") { turn ->
+                val who = if (turn.role == "user") "You" else "Buddie"
+                "$who: " + turn.text.replace(Regex("</?[bi]>|<br/?>"), "")
+            }
+            Row(
+                modifier              = Modifier.fillMaxWidth().padding(horizontal = T.screenPadding),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = {
+                    clipboard.setText(AnnotatedString(transcript()))
+                    chatCopied = true
+                }) {
+                    Text(text = if (chatCopied) "Copied" else "Copy chat", fontSize = 11.sp, color = T.Muted)
+                }
+                TextButton(onClick = {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, transcript())
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Share chat"))
+                }) {
+                    Text(text = "Share", fontSize = 11.sp, color = T.Muted)
+                }
+            }
+        }
+
         if (state.isLoading) {
             Box(
                 modifier         = Modifier.weight(1f).fillMaxWidth(),

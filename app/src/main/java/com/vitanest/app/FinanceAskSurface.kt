@@ -562,6 +562,9 @@ internal fun parseAnswerLines(raw: String): List<AnswerLine> {
                     result.add(AnswerLine.Plain(content))
                 }
             }
+            cleaned.contains(" · ") && cleaned.contains(":") ->
+                result.add(AnswerLine.Plain(cleaned))
+
             line.startsWith("  ") && cleaned.contains(":") -> {
                 val parts = cleaned.split(":", limit = 2)
                 val v     = parts.getOrNull(1)?.trim() ?: ""

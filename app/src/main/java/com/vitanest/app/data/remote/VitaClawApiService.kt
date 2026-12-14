@@ -128,8 +128,77 @@ data class ChatOpeningResponse(
 @Serializable
 data class BuddieQueryRequest(
     val question: String,
-    val domain: String = "finance"
+    val domain: String = "finance",
+    @SerialName("previous_id") val previousId: Int? = null
 )
+
+@Serializable
+data class AskApproveRequest(val approved: Boolean)
+
+@Serializable
+data class AskApproveResponse(val approved: Boolean = false, val reusable: Boolean = false)
+
+@Serializable
+data class AskHistoryItem(val question: String = "", val approved: Boolean = false)
+
+@Serializable
+data class AskHistoryResponse(val items: List<AskHistoryItem> = emptyList())
+
+// ── Modelling ─────────────────────────────────────────────────
+
+@Serializable
+data class ModellingRequest(
+    val amount: Double,
+    val mode: String,
+    @SerialName("income_pct") val incomePct: Double? = null,
+    val extras: String = "",
+    val watchlist: Boolean = false
+)
+
+@Serializable
+data class ModellingLine(
+    val ticker: String = "",
+    val side: String = "",
+    val amount: Double = 0.0,
+    val units: Int = 0,
+    val price: Double = 0.0,
+    @SerialName("income_year") val incomeYear: Double? = null,
+    val basis: String = ""
+)
+
+@Serializable
+data class ModellingOption(
+    val label: String = "",
+    val title: String = "",
+    val lines: List<ModellingLine> = emptyList(),
+    @SerialName("income_year") val incomeYear: Double = 0.0,
+    @SerialName("run_rate_12") val runRate12: Double? = null,
+    @SerialName("at_least") val atLeast: Boolean = false,
+    val unknown: List<String> = emptyList(),
+    val invested: Double = 0.0,
+    val uninvested: Double = 0.0,
+    @SerialName("income_amount") val incomeAmount: Double = 0.0,
+    @SerialName("growth_amount") val growthAmount: Double = 0.0
+)
+
+@Serializable
+data class ModellingResponse(
+    val status: String = "",
+    val message: String = "",
+    @SerialName("session_id") val sessionId: Int? = null,
+    val amount: Double = 0.0,
+    val mode: String = "",
+    @SerialName("income_pct") val incomePct: Double = 0.0,
+    val watchlist: Boolean = false,
+    val options: List<ModellingOption> = emptyList(),
+    val notes: List<String> = emptyList()
+)
+
+@Serializable
+data class ModellingPickRequest(val option: String, @SerialName("session_id") val sessionId: Int)
+
+@Serializable
+data class ModellingPickResponse(@SerialName("session_id") val sessionId: Int = 0)
 
 @Serializable
 data class BuddieQueryProvenanceJob(
@@ -161,7 +230,10 @@ data class BuddieQueryResponse(
     val answered: Boolean = true,
     @SerialName("react_triggered") val reactTriggered: Boolean = false,
     val provenance: BuddieQueryProvenance? = null,
-    @SerialName("latency_ms") val latencyMs: Long = 0L
+    @SerialName("latency_ms") val latencyMs: Long = 0L,
+    @SerialName("query_id") val queryId: Int? = null,
+    @SerialName("can_approve") val canApprove: Boolean = false,
+    val approved: Boolean = false
 )
 
 @Serializable
@@ -1201,6 +1273,18 @@ interface VitaClawApiService {
 
     @POST("buddie/query")
     suspend fun postBuddieQuery(@Body request: BuddieQueryRequest): Response<BuddieQueryResponse>
+
+    @POST("buddie/query/{id}/approve")
+    suspend fun approveAsk(@Path("id") id: Int, @Body request: AskApproveRequest): Response<AskApproveResponse>
+
+    @POST("modelling/plan")
+    suspend fun postModelling(@Body request: ModellingRequest): Response<ModellingResponse>
+
+    @POST("modelling/pick")
+    suspend fun pickModelling(@Body request: ModellingPickRequest): Response<ModellingPickResponse>
+
+    @GET("buddie/query/history")
+    suspend fun getAskHistory(): Response<AskHistoryResponse>
 
     @GET("chat/opening")
     suspend fun getChatOpening(): Response<ChatOpeningResponse>

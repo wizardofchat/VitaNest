@@ -98,6 +98,12 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("buddie") {
+                            BuddieAskScreen(navController = navController, repository = vitaClawRepository)
+                        }
+                        composable("modelling") {
+                            ModellingScreen(navController = navController, repository = vitaClawRepository)
+                        }
+                        composable("buddie_old") {
                             buddieViewModel.initialise(cachedBrief = cachedBrief)
                             BuddieScreen(navController = navController, viewModel = buddieViewModel, repository = vitaClawRepository)
                         }

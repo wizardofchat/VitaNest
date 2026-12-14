@@ -19,6 +19,13 @@ import com.vitanest.app.data.remote.BuddieCandidatesResponse
 import com.vitanest.app.data.remote.BuddieGrowthCandidatesResponse
 import com.vitanest.app.data.remote.BuddieQueryRequest
 import com.vitanest.app.data.remote.BuddieQueryResponse
+import com.vitanest.app.data.remote.AskApproveRequest
+import com.vitanest.app.data.remote.AskApproveResponse
+import com.vitanest.app.data.remote.AskHistoryResponse
+import com.vitanest.app.data.remote.ModellingPickRequest
+import com.vitanest.app.data.remote.ModellingPickResponse
+import com.vitanest.app.data.remote.ModellingRequest
+import com.vitanest.app.data.remote.ModellingResponse
 import com.vitanest.app.data.remote.TradeFeedbackResponse
 import com.vitanest.app.data.remote.BuddieTradesResponse
 import com.vitanest.app.data.remote.ChatHistoryResponse
@@ -123,6 +130,55 @@ open class VitaClawRepository {
                 if (body != null) Result.success(body)
                 else Result.failure(Exception("Empty response from /buddie/query"))
             } else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    // ── Ask screen ────────────────────────────────────────────
+
+    open suspend fun askBuddie(question: String, previousId: Int?): Result<BuddieQueryResponse> {
+        return try {
+            val r = apiService.postBuddieQuery(BuddieQueryRequest(question = question, previousId = previousId))
+            val body = r.body()
+            if (r.isSuccessful && body != null) Result.success(body)
+            else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    open suspend fun approveAsk(id: Int, approved: Boolean): Result<AskApproveResponse> {
+        return try {
+            val r = apiService.approveAsk(id, AskApproveRequest(approved))
+            val body = r.body()
+            if (r.isSuccessful && body != null) Result.success(body)
+            else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    open suspend fun getAskHistory(): Result<AskHistoryResponse> {
+        return try {
+            val r = apiService.getAskHistory()
+            val body = r.body()
+            if (r.isSuccessful && body != null) Result.success(body)
+            else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    // ── Modelling ─────────────────────────────────────────────
+
+    open suspend fun getModelling(request: ModellingRequest): Result<ModellingResponse> {
+        return try {
+            val r = apiService.postModelling(request)
+            val body = r.body()
+            if (r.isSuccessful && body != null) Result.success(body)
+            else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    open suspend fun pickModelling(option: String, sessionId: Int): Result<ModellingPickResponse> {
+        return try {
+            val r = apiService.pickModelling(ModellingPickRequest(option, sessionId))
+            val body = r.body()
+            if (r.isSuccessful && body != null) Result.success(body)
+            else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
         } catch (e: Exception) { Result.failure(e) }
     }
 
