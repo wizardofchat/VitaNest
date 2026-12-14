@@ -1392,6 +1392,11 @@ interface VitaClawApiService {
     @GET("energy")
     suspend fun getEnergy(): Response<EnergyResponse>
 
+    @GET("buddie/observations/unrated")
+    suspend fun getUnratedObservations(
+        @Query("days") days: Int = 14
+    ): Response<ObservationsResponse>
+
     @GET("buddie/observations/today")
     suspend fun getTodayObservations(
         @Query("obs_date") obsDate: String? = null

@@ -541,6 +541,15 @@ open class VitaClawRepository {
         } catch (e: Exception) { Result.failure(e) }
     }
 
+    open suspend fun getUnratedObservations(): Result<ObservationsResponse> {
+        return try {
+            val r = apiService.getUnratedObservations()
+            val body = r.body()
+            if (r.isSuccessful && body != null) Result.success(body)
+            else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
     open suspend fun postObservationFeedback(id: Int, rating: String): Result<Unit> {
         return try {
             val r = apiService.postObservationFeedback(id, FeedbackRequest(rating = rating))

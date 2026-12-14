@@ -75,6 +75,7 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
     var menuOpen by remember { mutableStateOf(false) }
     var past by remember { mutableStateOf<List<AskHistoryItem>?>(null) }
     var unrated by remember { mutableStateOf(false) }
+    var unratedCount by remember { mutableStateOf(0) }
     var pickTicker by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf<List<Position>?>(null) }
     var heldError by remember { mutableStateOf<String?>(null) }
@@ -86,8 +87,9 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
     val clipboard = LocalClipboardManager.current
 
     LaunchedEffect(Unit) {
-        repository.getTodayObservations().onSuccess { r ->
-            unrated = r.observations.any { it.rating == null }
+        repository.getUnratedObservations().onSuccess { r ->
+            unrated = r.count > 0
+            unratedCount = r.count
         }
     }
     LaunchedEffect(turns.size) {
@@ -222,6 +224,18 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
                     DropdownMenuItem(text = { Text("Modelling") }, onClick = {
                         menuOpen = false
                         navController.navigate("modelling") { launchSingleTop = true }
+                    })
+                    DropdownMenuItem(text = { Text(if (unratedCount > 0) "Observations ($unratedCount)" else "Observations") }, onClick = {
+                        menuOpen = false
+                        navController.navigate("buddie_observations") { launchSingleTop = true }
+                    })
+                    DropdownMenuItem(text = { Text("Paper trades") }, onClick = {
+                        menuOpen = false
+                        navController.navigate("buddie_trades") { launchSingleTop = true }
+                    })
+                    DropdownMenuItem(text = { Text("Money report") }, onClick = {
+                        menuOpen = false
+                        navController.navigate("buddie_money") { launchSingleTop = true }
                     })
                     DropdownMenuItem(text = { Text("Old Buddie screen") }, onClick = {
                         menuOpen = false
