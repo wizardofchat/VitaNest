@@ -81,6 +81,8 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
     var heldError by remember { mutableStateOf<String?>(null) }
     var search by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf<String?>(null) }
+    var exposureOpen by remember { mutableStateOf(false) }   // EXPOSURE_MENU_V1
+    var exposureName by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val context = LocalContext.current
@@ -110,10 +112,12 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
             if (chat != chatNo) return@launch
             result.fold(
                 onSuccess = { r ->
+                    val copied = question.equals("exposure prompt", ignoreCase = true)
+                    if (copied) clipboard.setText(AnnotatedString(styled(r.answer).text))
                     turns[turns.lastIndex] = AskTurn(
                         mine = false, text = r.answer, queryId = r.queryId,
                         canApprove = r.canApprove, approved = r.approved,
-                        note = if (r.approved) "Saved query, run on current data" else ""
+                        note = if (copied) "Copied: paste it into an online LLM" else if (r.approved) "Saved query, run on current data" else ""
                     )
                     if (r.queryId != null) lastId = r.queryId
                 },
@@ -220,6 +224,11 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
                             putExtra(Intent.EXTRA_TEXT, chatText(turns))
                         }
                         context.startActivity(Intent.createChooser(intent, "Share chat"))
+                    })
+                    DropdownMenuItem(text = { Text("Exposure") }, onClick = {
+                        menuOpen = false
+                        exposureName = ""
+                        exposureOpen = true
                     })
                     DropdownMenuItem(text = { Text("Modelling") }, onClick = {
                         menuOpen = false
@@ -372,6 +381,47 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
             dismissButton = if (ticker != null) {
                 { TextButton(onClick = { picked = null }) { Text("Back") } }
             } else null
+        )
+    }
+
+    if (exposureOpen) {
+        // EXPOSURE_MENU_V1: same pipeline as typing the question
+        fun exposureCompany() {
+            val name = exposureName.trim()
+            if (name.isNotEmpty()) { exposureOpen = false; askShortcut("exposure $name") }
+        }
+        AlertDialog(
+            onDismissRequest = { exposureOpen = false },
+            title = { Text("Exposure") },
+            text = {
+                Column {
+                    listOf(
+                        "Summary" to "exposure",
+                        "All companies" to "exposure all",
+                        "Prompt for an online LLM (copied)" to "exposure prompt"
+                    ).forEach { (label, question) ->
+                        TextButton(
+                            onClick = { exposureOpen = false; askShortcut(question) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(label, color = T.Ink) }
+                    }
+                    OutlinedTextField(
+                        value = exposureName,
+                        onValueChange = { exposureName = it },
+                        singleLine = true,
+                        placeholder = { Text("One company, e.g. micron", style = T.meta) },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { exposureCompany() }),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { exposureCompany() }, enabled = exposureName.isNotBlank()) {
+                    Text("Show company")
+                }
+            },
+            dismissButton = { TextButton(onClick = { exposureOpen = false }) { Text("Close") } }
         )
     }
 
