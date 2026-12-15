@@ -83,6 +83,8 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
     var picked by remember { mutableStateOf<String?>(null) }
     var exposureOpen by remember { mutableStateOf(false) }   // EXPOSURE_MENU_V1
     var exposureName by remember { mutableStateOf("") }
+    var councilOpen by remember { mutableStateOf(false) }   // COUNCIL_MENU_V1
+    var councilText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val context = LocalContext.current
@@ -229,6 +231,11 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
                         menuOpen = false
                         exposureName = ""
                         exposureOpen = true
+                    })
+                    DropdownMenuItem(text = { Text("Council") }, onClick = {
+                        menuOpen = false
+                        councilText = ""
+                        councilOpen = true
                     })
                     DropdownMenuItem(text = { Text("Modelling") }, onClick = {
                         menuOpen = false
@@ -381,6 +388,40 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
             dismissButton = if (ticker != null) {
                 { TextButton(onClick = { picked = null }) { Text("Back") } }
             } else null
+        )
+    }
+
+    if (councilOpen) {
+        // COUNCIL_MENU_V1: paid online council (about 40 s). Money amounts are redacted on the server.
+        fun councilReview() {
+            val t = councilText.trim()
+            if (t.length >= 20) { councilOpen = false; askShortcut("council $t") }
+        }
+        AlertDialog(
+            onDismissRequest = { councilOpen = false },
+            title = { Text("Council") },
+            text = {
+                Column {
+                    TextButton(
+                        onClick = { councilOpen = false; askShortcut("exposure council") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Review my exposure (about 40 s)", color = T.Ink) }
+                    Text("Or paste an answer to review. Money amounts are replaced before sending.", style = T.meta)
+                    OutlinedTextField(
+                        value = councilText,
+                        onValueChange = { councilText = it },
+                        placeholder = { Text("Paste an answer to review", style = T.meta) },
+                        maxLines = 8,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { councilReview() }, enabled = councilText.trim().length >= 20) {
+                    Text("Review pasted text")
+                }
+            },
+            dismissButton = { TextButton(onClick = { councilOpen = false }) { Text("Close") } }
         )
     }
 

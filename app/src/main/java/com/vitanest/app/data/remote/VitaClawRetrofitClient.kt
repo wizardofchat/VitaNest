@@ -49,7 +49,7 @@ object RetrofitClient {
             redactHeader("X-API-Key")
         })
         .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         // ConnectionPool deliberately omitted — OkHttp defaults are correct:
         // 5 idle connections, 5 minute keepalive. DO NOT re-add the
