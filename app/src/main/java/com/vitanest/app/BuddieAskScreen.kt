@@ -46,7 +46,9 @@ private data class AskTurn(
     val queryId: Int? = null,
     val canApprove: Boolean = false,
     val approved: Boolean = false,
-    val note: String = ""
+    val note: String = "",
+    val question: String = "",
+    val prevId: Int? = null
 )
 
 private val boldTag = Regex("<b>(.*?)</b>")
@@ -118,13 +120,40 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
                     if (copied) clipboard.setText(AnnotatedString(styled(r.answer).text))
                     turns[turns.lastIndex] = AskTurn(
                         mine = false, text = r.answer, queryId = r.queryId,
-                        canApprove = r.canApprove, approved = r.approved,
+                        canApprove = r.canApprove, approved = r.approved, question = question, prevId = previousId,
                         note = if (copied) "Copied: paste it into an online LLM" else if (r.approved) "Saved query, run on current data" else ""
                     )
                     if (r.queryId != null) lastId = r.queryId
                 },
                 onFailure = { e ->
                     turns[turns.lastIndex] = AskTurn(false, "Couldn't reach VitaClaw: ${e.message}")
+                }
+            )
+            busy = false
+        }
+    }
+
+    fun refresh(index: Int) {
+        val turn = turns[index]
+        if (turn.question.isEmpty() || busy) return
+        val chat = chatNo
+        busy = true
+        turns[index] = AskTurn(false, "thinking…")
+        scope.launch {
+            val result = repository.askBuddie(turn.question, turn.prevId, fresh = true)
+            if (chat != chatNo) return@launch
+            result.fold(
+                onSuccess = { r ->
+                    turns[index] = AskTurn(
+                        mine = false, text = r.answer, queryId = r.queryId,
+                        canApprove = r.canApprove, approved = r.approved,
+                        question = turn.question, prevId = turn.prevId,
+                        note = if (r.canApprove) "Run again: planned afresh. Tap 👍 to save it in place of the old one" else "Run again"
+                    )
+                    if (r.queryId != null) lastId = r.queryId
+                },
+                onFailure = { e ->
+                    turns[index] = turn.copy(note = "Couldn't run again: ${e.message}")
                 }
             )
             busy = false
@@ -283,9 +312,16 @@ fun BuddieAskScreen(navController: NavController, repository: VitaClawRepository
                         }
                     }
                     if (turn.canApprove && turn.queryId != null) {
-                        TextButton(onClick = { thumb(index) }) {
-                            Text(if (turn.approved) "👍 Saved" else "👍", fontSize = 13.sp,
-                                color = if (turn.approved) T.Ink else T.Muted)
+                        Row {
+                            TextButton(onClick = { thumb(index) }) {
+                                Text(if (turn.approved) "👍 Saved" else "👍", fontSize = 13.sp,
+                                    color = if (turn.approved) T.Ink else T.Muted)
+                            }
+                            if (turn.question.isNotEmpty()) {
+                                TextButton(onClick = { refresh(index) }, enabled = !busy) {
+                                    Text("🔄 Run again", fontSize = 13.sp, color = T.Muted)
+                                }
+                            }
                         }
                     }
                     if (turn.note.isNotEmpty()) Text(turn.note, fontSize = 10.sp, color = T.Muted)

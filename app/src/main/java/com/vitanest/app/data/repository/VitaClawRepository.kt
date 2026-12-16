@@ -135,9 +135,9 @@ open class VitaClawRepository {
 
     // ── Ask screen ────────────────────────────────────────────
 
-    open suspend fun askBuddie(question: String, previousId: Int?): Result<BuddieQueryResponse> {
+    open suspend fun askBuddie(question: String, previousId: Int?, fresh: Boolean = false): Result<BuddieQueryResponse> {
         return try {
-            val r = apiService.postBuddieQuery(BuddieQueryRequest(question = question, previousId = previousId))
+            val r = apiService.postBuddieQuery(BuddieQueryRequest(question = question, previousId = previousId, fresh = fresh))
             val body = r.body()
             if (r.isSuccessful && body != null) Result.success(body)
             else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))

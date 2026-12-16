@@ -129,7 +129,8 @@ data class ChatOpeningResponse(
 data class BuddieQueryRequest(
     val question: String,
     val domain: String = "finance",
-    @SerialName("previous_id") val previousId: Int? = null
+    @SerialName("previous_id") val previousId: Int? = null,
+    val fresh: Boolean = false
 )
 
 @Serializable
