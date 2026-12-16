@@ -130,7 +130,8 @@ data class BuddieQueryRequest(
     val question: String,
     val domain: String = "finance",
     @SerialName("previous_id") val previousId: Int? = null,
-    val fresh: Boolean = false
+    val fresh: Boolean = false,
+    @SerialName("request_id") val requestId: String? = null
 )
 
 @Serializable
@@ -1283,6 +1284,10 @@ interface VitaClawApiService {
 
     @POST("modelling/pick")
     suspend fun pickModelling(@Body request: ModellingPickRequest): Response<ModellingPickResponse>
+
+    // ASK_RESULT_RECOVERY_V1
+    @GET("buddie/query/result/{requestId}")
+    suspend fun getAskResult(@Path("requestId") requestId: String): Response<BuddieQueryResponse>
 
     @GET("buddie/query/history")
     suspend fun getAskHistory(): Response<AskHistoryResponse>

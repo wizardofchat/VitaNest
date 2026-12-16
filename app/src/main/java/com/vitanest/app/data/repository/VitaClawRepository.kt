@@ -135,13 +135,40 @@ open class VitaClawRepository {
 
     // ── Ask screen ────────────────────────────────────────────
 
+    // ASK_RESULT_RECOVERY_V1: if the connection drops, fetch the reply the server saved.
     open suspend fun askBuddie(question: String, previousId: Int?, fresh: Boolean = false): Result<BuddieQueryResponse> {
+        val requestId = java.util.UUID.randomUUID().toString()
         return try {
-            val r = apiService.postBuddieQuery(BuddieQueryRequest(question = question, previousId = previousId, fresh = fresh))
+            val r = apiService.postBuddieQuery(
+                BuddieQueryRequest(question = question, previousId = previousId, fresh = fresh, requestId = requestId)
+            )
             val body = r.body()
             if (r.isSuccessful && body != null) Result.success(body)
             else Result.failure(Exception("HTTP ${r.code()}: ${r.message()}"))
+        } catch (e: java.net.ConnectException) {
+            Result.failure(e) // never reached the server
+        } catch (e: java.net.UnknownHostException) {
+            Result.failure(e)
+        } catch (e: java.io.IOException) {
+            val saved = recoverAskResult(requestId)
+            if (saved != null) Result.success(saved) else Result.failure(e)
         } catch (e: Exception) { Result.failure(e) }
+    }
+
+    private suspend fun recoverAskResult(requestId: String): BuddieQueryResponse? {
+        repeat(18) {
+            kotlinx.coroutines.delay(5_000L)
+            try {
+                val r = apiService.getAskResult(requestId)
+                val body = r.body()
+                if (r.isSuccessful && body != null) return body
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // still unreachable: try again
+            }
+        }
+        return null
     }
 
     open suspend fun approveAsk(id: Int, approved: Boolean): Result<AskApproveResponse> {
